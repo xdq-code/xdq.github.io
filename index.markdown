@@ -26,29 +26,20 @@ title: 云南大学 · 校园生活
         }
         .cursor {
             position: fixed;
-            width: 20px;
-            height: 20px;
-            border-radius: 50%;
-            background: linear-gradient(135deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
-            pointer-events: none;
-            z-index: 9999;
-            mix-blend-mode: screen;
-            transition: transform 0.15s ease-out;
-        }
-        .cursor::after {
-            content: '';
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            width: 8px;
-            height: 8px;
+            width: 12px;
+            height: 12px;
             border-radius: 50%;
             background: #fff;
+            pointer-events: none;
+            z-index: 9999;
+            mix-blend-mode: difference;
+            transition: transform 0.15s ease-out;
+            box-shadow: 0 0 15px rgba(255,255,255,0.5);
         }
         .cursor-hover {
-            transform: scale(1.5);
-            opacity: 0.7;
+            transform: scale(2);
+            opacity: 0.8;
+            box-shadow: 0 0 30px rgba(240,147,51,0.8);
         }
         .particles-bg {
             position: fixed;
