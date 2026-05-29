@@ -15,6 +15,7 @@ title: 云南大学 · 校园生活
             margin: 0;
             padding: 0;
             box-sizing: border-box;
+            cursor: none;
         }
         body {
             font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -22,6 +23,32 @@ title: 云南大学 · 校园生活
             color: #fff;
             overflow-x: hidden;
             min-height: 100vh;
+        }
+        .cursor {
+            position: fixed;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
+            pointer-events: none;
+            z-index: 9999;
+            mix-blend-mode: screen;
+            transition: transform 0.15s ease-out;
+        }
+        .cursor::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #fff;
+        }
+        .cursor-hover {
+            transform: scale(1.5);
+            opacity: 0.7;
         }
         .particles-bg {
             position: fixed;
@@ -803,6 +830,20 @@ title: 云南大学 · 校园生活
         createParticles();
         window.addEventListener('scroll', updateScrollIndicator);
         updateScrollIndicator();
+
+        const cursor = document.createElement('div');
+        cursor.className = 'cursor';
+        document.body.appendChild(cursor);
+
+        document.addEventListener('mousemove', (e) => {
+            cursor.style.left = e.clientX - 10 + 'px';
+            cursor.style.top = e.clientY - 10 + 'px';
+        });
+
+        document.querySelectorAll('button, a, [onclick], .quick-card, .nav-item, .story-circle').forEach(el => {
+            el.addEventListener('mouseenter', () => cursor.classList.add('cursor-hover'));
+            el.addEventListener('mouseleave', () => cursor.classList.remove('cursor-hover'));
+        });
     </script>
 </body>
 </html>
