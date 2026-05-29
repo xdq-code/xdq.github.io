@@ -18,10 +18,10 @@
 # You can create any custom variable you would like, and they will be accessible
 # in the templates via {{ site.myvariable }}.
 
-title: xdq's Blog
+title: 校园便民服务
 email: your-email@example.com
 description: >- # this means to ignore newlines until "baseurl:"
-  Personal blog of xdq.
+  校园便民服务平台 - 课表查询、食堂菜单、校园地图、常用电话
 baseurl: "" # the subpath of your site, e.g. /blog
 url: "https://xdq-code.github.io" # the base hostname & protocol for your site
 twitter_username: jekyllrb

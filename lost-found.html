@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>失物招领 - 云大校园通</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(180deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%);
+            min-height: 100vh;
+            color: #fff;
+            overflow-x: hidden;
+        }
+        .particles-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            background: radial-gradient(ellipse at 30% 30%, rgba(240,147,51,0.05) 0%, transparent 50%),
+                        radial-gradient(ellipse at 70% 70%, rgba(252,176,69,0.04) 0%, transparent 50%);
+        }
+        .particle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 50%;
+            animation: float 6s infinite ease-in-out;
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0) translateX(0); opacity: 0.2; }
+            50% { transform: translateY(-25px) translateX(15px); opacity: 0.7; }
+        }
+        .scroll-indicator {
+            position: fixed;
+            top: 56px;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888);
+            transform: scaleX(0);
+            transform-origin: left;
+            z-index: 1001;
+            transition: transform 0.1s;
+        }
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+            padding: 0 16px 100px;
+            position: relative;
+            z-index: 1;
+        }
+        .instagram-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px 16px;
+            position: sticky;
+            top: 0;
+            background: rgba(15, 15, 35, 0.95);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            z-index: 100;
+            animation: slideDown 0.5s ease-out;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+        @keyframes slideDown {
+            from { transform: translateY(-100%); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .logo {
+            font-size: 1.4rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: gradientText 3s linear infinite;
+            background-size: 200% 200%;
+        }
+        @keyframes gradientText {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        .header-actions {
+            display: flex;
+            gap: 16px;
+            font-size: 1.4rem;
+        }
+        .header-actions span {
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .header-actions span:hover {
+            transform: scale(1.2);
+        }
+        .page-title {
+            text-align: center;
+            padding: 35px 0 25px;
+            animation: fadeInUp 0.6s ease-out;
+        }
+        @keyframes fadeInUp {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .page-title h1 {
+            font-size: 2.2rem;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, #fff, #ccc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .page-title p {
+            color: #8e8e93;
+            font-size: 0.92rem;
+        }
+        .stats-row {
+            display: flex;
+            justify-content: center;
+            gap: 35px;
+            padding: 25px 0;
+            animation: fadeInUp 0.6s ease-out 0.1s both;
+        }
+        .stat-item {
+            text-align: center;
+            position: relative;
+        }
+        .stat-item::before {
+            content: '';
+            position: absolute;
+            top: -8px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, rgba(240,147,51,0.1), rgba(204,35,102,0.1));
+            border-radius: 50%;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .stat-item:hover::before {
+            opacity: 1;
+        }
+        .stat-item .number {
+            font-size: 2rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            display: inline-block;
+            transition: transform 0.3s;
+        }
+        .stat-item:hover .number {
+            transform: scale(1.1);
+        }
+        .stat-item .label {
+            font-size: 0.78rem;
+            color: #8e8e93;
+            margin-top: 6px;
+        }
+        .filter-tabs {
+            display: flex;
+            gap: 12px;
+            padding: 20px 0;
+            overflow-x: auto;
+            scrollbar-width: none;
+            animation: fadeInUp 0.6s ease-out 0.2s both;
+        }
+        .filter-tabs::-webkit-scrollbar { display: none; }
+        .filter-tab {
+            padding: 12px 24px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 25px;
+            color: #8e8e93;
+            font-size: 0.88rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            white-space: nowrap;
+            position: relative;
+            overflow: hidden;
+        }
+        .filter-tab::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .filter-tab.active {
+            background: linear-gradient(135deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
+            border: none;
+            color: white;
+            box-shadow: 0 5px 20px rgba(240,147,51,0.3);
+        }
+        .filter-tab:hover:not(.active) {
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            transform: translateY(-2px);
+        }
+        .post-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
+            border: none;
+            border-radius: 16px;
+            color: white;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            margin: 20px 0 28px;
+            transition: all 0.3s;
+            box-shadow: 0 6px 20px rgba(240,147,51,0.3);
+            animation: fadeInUp 0.6s ease-out 0.3s both;
+        }
+        .post-btn:hover {
+            transform: scale(1.02);
+            box-shadow: 0 8px 25px rgba(240,147,51,0.4);
+        }
+        .item-card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 20px;
+            overflow: hidden;
+            margin-bottom: 20px;
+            transition: all 0.3s;
+            animation: cardAppear 0.6s ease-out;
+            position: relative;
+        }
+        @keyframes cardAppear {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .item-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .item-card:hover {
+            transform: translateY(-6px);
+            border-color: rgba(255,255,255,0.15);
+            box-shadow: 0 12px 40px rgba(0,0,0,0.35);
+        }
+        .item-card:hover::before {
+            opacity: 1;
+        }
+        .item-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 18px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .item-user {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+        .item-avatar {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+            transition: transform 0.3s;
+            box-shadow: 0 4px 12px rgba(102,126,234,0.3);
+        }
+        .item-card:hover .item-avatar {
+            transform: scale(1.1);
+        }
+        .item-user-info h4 {
+            font-size: 0.95rem;
+            margin-bottom: 3px;
+            transition: color 0.3s;
+        }
+        .item-card:hover .item-user-info h4 {
+            color: #fff;
+        }
+        .item-user-info p {
+            font-size: 0.75rem;
+            color: #8e8e93;
+        }
+        .item-badge {
+            padding: 8px 14px;
+            border-radius: 25px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            transition: transform 0.3s;
+        }
+        .item-card:hover .item-badge {
+            transform: scale(1.05);
+        }
+        .badge-lost {
+            background: linear-gradient(135deg, rgba(255, 107, 107, 0.3), rgba(255, 142, 83, 0.3));
+            color: #ff6b6b;
+        }
+        .badge-found {
+            background: linear-gradient(135deg, rgba(78, 205, 196, 0.3), rgba(56, 249, 215, 0.3));
+            color: #4ecdc4;
+        }
+        .badge-returned {
+            background: rgba(255, 255, 255, 0.1);
+            color: #8e8e93;
+        }
+        .item-image {
+            height: 190px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 4.5rem;
+            background: rgba(255, 255, 255, 0.02);
+            position: relative;
+            overflow: hidden;
+            transition: background 0.3s;
+        }
+        .item-image::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, rgba(240,147,51,0.03), rgba(204,35,102,0.03));
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .item-card:hover .item-image::before {
+            opacity: 1;
+        }
+        .item-body {
+            padding: 18px;
+        }
+        .item-title {
+            font-size: 1.15rem;
+            font-weight: 600;
+            margin-bottom: 14px;
+            transition: color 0.3s;
+        }
+        .item-card:hover .item-title {
+            color: #fff;
+        }
+        .item-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 14px;
+            margin-bottom: 14px;
+        }
+        .item-meta span {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.82rem;
+            color: #8e8e93;
+            padding: 6px 12px;
+            background: rgba(255, 255, 255, 0.04);
+            border-radius: 10px;
+        }
+        .item-desc {
+            font-size: 0.88rem;
+            color: #aaa;
+            line-height: 1.6;
+            margin-bottom: 18px;
+        }
+        .item-actions {
+            display: flex;
+            gap: 12px;
+        }
+        .action-btn {
+            flex: 1;
+            padding: 14px;
+            border: none;
+            border-radius: 12px;
+            font-size: 0.88rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        .action-contact {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            box-shadow: 0 4px 15px rgba(102,126,234,0.3);
+        }
+        .action-contact:hover {
+            transform: scale(1.03);
+            box-shadow: 0 6px 20px rgba(102,126,234,0.4);
+        }
+        .action-share {
+            background: rgba(255, 255, 255, 0.06);
+            color: #fff;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .action-share:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255,255,255,0.2);
+        }
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.75);
+            justify-content: center;
+            align-items: flex-end;
+            z-index: 1000;
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+        }
+        .modal-overlay.active {
+            display: flex;
+        }
+        .modal {
+            background: #1a1a2e;
+            border-radius: 28px 28px 0 0;
+            padding: 28px;
+            width: 100%;
+            max-width: 500px;
+            max-height: 85vh;
+            overflow-y: auto;
+            animation: slideUp 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            border-top: 1px solid rgba(255,255,255,0.1);
+        }
+        @keyframes slideUp {
+            from { transform: translateY(100%); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .modal-handle {
+            width: 44px;
+            height: 5px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 3px;
+            margin: 0 auto 24px;
+            cursor: grab;
+        }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 28px;
+        }
+        .modal-header h2 {
+            font-size: 1.4rem;
+            background: linear-gradient(135deg, #fff, #ccc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .close-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: none;
+            background: rgba(255, 255, 255, 0.08);
+            color: #fff;
+            cursor: pointer;
+            font-size: 1.3rem;
+            transition: all 0.3s;
+        }
+        .close-btn:hover {
+            background: rgba(255, 255, 255, 0.15);
+            transform: rotate(90deg);
+        }
+        .form-group {
+            margin-bottom: 24px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 10px;
+            font-size: 0.95rem;
+            color: #ccc;
+        }
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%;
+            padding: 16px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 14px;
+            font-size: 1rem;
+            color: #fff;
+            transition: all 0.3s;
+        }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+            outline: none;
+            border-color: #f09433;
+            background: rgba(255, 255, 255, 0.1);
+            box-shadow: 0 0 20px rgba(240,147,51,0.15);
+        }
+        .form-group input::placeholder, .form-group textarea::placeholder {
+            color: #555;
+        }
+        .form-group select option {
+            background: #1a1a2e;
+            color: #fff;
+        }
+        .form-group textarea {
+            resize: vertical;
+            min-height: 120px;
+            font-family: inherit;
+        }
+        .submit-btn {
+            width: 100%;
+            padding: 18px;
+            background: linear-gradient(135deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
+            border: none;
+            border-radius: 16px;
+            color: white;
+            font-size: 1.05rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 6px 20px rgba(240,147,51,0.3);
+        }
+        .submit-btn:hover {
+            transform: scale(1.02);
+            box-shadow: 0 8px 25px rgba(240,147,51,0.4);
+        }
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(15, 15, 35, 0.98);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            padding: 14px 0;
+            display: flex;
+            justify-content: space-around;
+            z-index: 100;
+            animation: slideUpNav 0.5s ease-out;
+        }
+        @keyframes slideUpNav {
+            from { transform: translateY(100%); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            color: #666;
+            text-decoration: none;
+            font-size: 0.68rem;
+            transition: all 0.3s;
+            padding: 6px 16px;
+            border-radius: 12px;
+            position: relative;
+        }
+        .nav-item::after {
+            content: '';
+            position: absolute;
+            bottom: 2px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 2px;
+            background: linear-gradient(90deg, #f09433, #cc2366);
+            transition: width 0.3s;
+        }
+        .nav-item.active, .nav-item:hover {
+            color: #fff;
+            transform: translateY(-2px);
+        }
+        .nav-item.active::after {
+            width: 60%;
+        }
+        .nav-item span:first-child {
+            font-size: 1.45rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="particles-bg" id="particles"></div>
+    <div class="scroll-indicator" id="scrollIndicator"></div>
+    
+    <div class="container">
+        <header class="instagram-header">
+            <div class="logo">云大校园通</div>
+            <div class="header-actions">
+                <span>🔔</span>
+            </div>
+        </header>
+
+        <div class="page-title">
+            <h1>🔍 失物招领</h1>
+            <p>让失物早日回家</p>
+        </div>
+
+        <div class="stats-row">
+            <div class="stat-item">
+                <div class="number" id="stat1">23</div>
+                <div class="label">今日新增</div>
+            </div>
+            <div class="stat-item">
+                <div class="number" id="stat2">156</div>
+                <div class="label">成功匹配</div>
+            </div>
+            <div class="stat-item">
+                <div class="number" id="stat3">89</div>
+                <div class="label">正在寻找</div>
+            </div>
+        </div>
+
+        <div class="filter-tabs">
+            <button class="filter-tab active">全部</button>
+            <button class="filter-tab">寻物启事 🔴</button>
+            <button class="filter-tab">招领启事 🟢</button>
+            <button class="filter-tab">已找到 ✓</button>
+        </div>
+
+        <button class="post-btn" onclick="openModal()">
+            <span>➕</span>
+            <span>发布信息</span>
+        </button>
+
+        <div class="item-card">
+            <div class="item-header">
+                <div class="item-user">
+                    <div class="item-avatar">😢</div>
+                    <div class="item-user-info">
+                        <h4>陈思思</h4>
+                        <p>计算机科学学院 · 2小时前</p>
+                    </div>
+                </div>
+                <span class="item-badge badge-lost">寻物</span>
+            </div>
+            <div class="item-image">📱</div>
+            <div class="item-body">
+                <div class="item-title">iPhone 15 Pro 钛金属灰</div>
+                <div class="item-meta">
+                    <span>📍 图书馆主馆三楼阅览室</span>
+                    <span>🕐 今天 14:30 左右</span>
+                </div>
+                <div class="item-desc">手机壳是透明的，背后贴了一张云大明信片。手机屏幕有云大校徽贴纸。捡到请联系，必有重谢！</div>
+                <div class="item-actions">
+                    <button class="action-btn action-contact">📞 联系失主</button>
+                    <button class="action-btn action-share">📤 分享</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="item-card">
+            <div class="item-header">
+                <div class="item-user">
+                    <div class="item-avatar">😊</div>
+                    <div class="item-user-info">
+                        <h4>张同学</h4>
+                        <p>经济学院 · 4小时前</p>
+                    </div>
+                </div>
+                <span class="item-badge badge-found">招领</span>
+            </div>
+            <div class="item-image">🪪</div>
+            <div class="item-body">
+                <div class="item-title">校园卡（物理学院 王小明）</div>
+                <div class="item-meta">
+                    <span>📍 梓苑食堂二楼</span>
+                    <span>🕐 今天 12:15 左右</span>
+                </div>
+                <div class="item-desc">在食堂靠窗位置捡到，卡上姓名为物理学院王小明。已交到食堂失物招领处，请失主前往领取。</div>
+                <div class="item-actions">
+                    <button class="action-btn action-contact">📞 确认领取</button>
+                    <button class="action-btn action-share">📤 分享</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="item-card">
+            <div class="item-header">
+                <div class="item-user">
+                    <div class="item-avatar">😔</div>
+                    <div class="item-user-info">
+                        <h4>刘健</h4>
+                        <p>软件学院 · 6小时前</p>
+                    </div>
+                </div>
+                <span class="item-badge badge-lost">寻物</span>
+            </div>
+            <div class="item-image">💻</div>
+            <div class="item-body">
+                <div class="item-title">MacBook Pro 14寸 深空灰</div>
+                <div class="item-meta">
+                    <span>📍 Informatics楼 A座 302</span>
+                    <span>🕐 今天 10:00 左右</span>
+                </div>
+                <div class="item-desc">电脑包是深蓝色的，内有MacBook Pro和充电器。电脑左上角有贴纸写着"软件1821 刘健"。万分紧急！</div>
+                <div class="item-actions">
+                    <button class="action-btn action-contact">📞 联系失主</button>
+                    <button class="action-btn action-share">📤 分享</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="item-card">
+            <div class="item-header">
+                <div class="item-user">
+                    <div class="item-avatar">🙂</div>
+                    <div class="item-user-info">
+                        <h4>宿管阿姨</h4>
+                        <p>楠苑7栋 · 昨天</p>
+                    </div>
+                </div>
+                <span class="item-badge badge-found">招领</span>
+            </div>
+            <div class="item-image">🔑</div>
+            <div class="item-body">
+                <div class="item-title">钥匙串（3把钥匙+门禁卡）</div>
+                <div class="item-meta">
+                    <span>📍 楠苑7栋一楼大厅</span>
+                    <span>🕐 昨天 21:30</span>
+                </div>
+                <div class="item-desc">在电梯口捡到一串钥匙，带有楠苑的门禁卡和两把普通钥匙。请失主到7栋前台领取。</div>
+                <div class="item-actions">
+                    <button class="action-btn action-contact">📞 确认领取</button>
+                    <button class="action-btn action-share">📤 分享</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="item-card">
+            <div class="item-header">
+                <div class="item-user">
+                    <div class="item-avatar">😢</div>
+                    <div class="item-user-info">
+                        <h4>赵雨涵</h4>
+                        <p>法学院 · 昨天</p>
+                    </div>
+                </div>
+                <span class="item-badge badge-lost">寻物</span>
+            </div>
+            <div class="item-image">📚</div>
+            <div class="item-body">
+                <div class="item-title">《刑法学》教材（马克昌主编）</div>
+                <div class="item-meta">
+                    <span>📍 呈贡校区图书馆</span>
+                    <span>🕐 昨天 16:00 左右</span>
+                </div>
+                <div class="item-desc">书的封面有些磨损，内页有很多笔记和荧光标记。这是专业课教材，对我很重要！</div>
+                <div class="item-actions">
+                    <button class="action-btn action-contact">📞 联系失主</button>
+                    <button class="action-btn action-share">📤 分享</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <nav class="bottom-nav">
+        <a href="index.html" class="nav-item">
+            <span>🏠</span>
+            <span>首页</span>
+        </a>
+        <a href="schedule.html" class="nav-item">
+            <span>📅</span>
+            <span>课表</span>
+        </a>
+        <a href="canteen.html" class="nav-item">
+            <span>🍜</span>
+            <span>食堂</span>
+        </a>
+        <a href="campus-map.html" class="nav-item">
+            <span>🗺️</span>
+            <span>地图</span>
+        </a>
+        <a href="lost-found.html" class="nav-item active">
+            <span>🔍</span>
+            <span>招领</span>
+        </a>
+    </nav>
+
+    <div class="modal-overlay" id="modal">
+        <div class="modal">
+            <div class="modal-handle"></div>
+            <div class="modal-header">
+                <h2>发布信息</h2>
+                <button class="close-btn" onclick="closeModal()">✕</button>
+            </div>
+            <form id="postForm">
+                <div class="form-group">
+                    <label>类型</label>
+                    <select name="type">
+                        <option value="lost">寻物启事</option>
+                        <option value="found">招领启事</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>物品名称</label>
+                    <input type="text" name="title" placeholder="请输入物品名称">
+                </div>
+                <div class="form-group">
+                    <label>丢失/发现地点</label>
+                    <input type="text" name="location" placeholder="请输入地点">
+                </div>
+                <div class="form-group">
+                    <label>时间</label>
+                    <input type="datetime-local" name="time">
+                </div>
+                <div class="form-group">
+                    <label>详细描述</label>
+                    <textarea name="description" placeholder="请详细描述物品特征..."></textarea>
+                </div>
+                <button type="submit" class="submit-btn">发布</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function createParticles() {
+            const container = document.getElementById('particles');
+            for (let i = 0; i < 15; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.top = Math.random() * 100 + '%';
+                particle.style.animationDelay = Math.random() * 6 + 's';
+                particle.style.animationDuration = (4 + Math.random() * 4) + 's';
+                container.appendChild(particle);
+            }
+        }
+
+        function updateScrollIndicator() {
+            const scrollTop = window.scrollY;
+            const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+            const scrollPercent = scrollTop / docHeight;
+            document.getElementById('scrollIndicator').style.transform = `scaleX(${scrollPercent})`;
+        }
+
+        function animateNumber(id, target, duration = 1500) {
+            const element = document.getElementById(id);
+            const start = 0;
+            const startTime = performance.now();
+            
+            function update(currentTime) {
+                const elapsed = currentTime - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                const easeOut = 1 - Math.pow(1 - progress, 3);
+                const current = Math.floor(start + (target - start) * easeOut);
+                element.textContent = current;
+                
+                if (progress < 1) {
+                    requestAnimationFrame(update);
+                }
+            }
+            requestAnimationFrame(update);
+        }
+
+        function openModal() {
+            document.getElementById('modal').classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal() {
+            document.getElementById('modal').classList.remove('active');
+            document.body.style.overflow = '';
+        }
+
+        createParticles();
+        window.addEventListener('scroll', updateScrollIndicator);
+        updateScrollIndicator();
+
+        setTimeout(() => {
+            animateNumber('stat1', 23);
+            animateNumber('stat2', 156);
+            animateNumber('stat3', 89);
+        }, 500);
+
+        document.getElementById('modal').addEventListener('click', (e) => {
+            if (e.target === document.getElementById('modal')) {
+                closeModal();
+            }
+        });
+
+        document.getElementById('postForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            closeModal();
+            alert('发布成功！感谢您的热心帮助！');
+        });
+    </script>
+</body>
+</html>
