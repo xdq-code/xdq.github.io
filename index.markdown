@@ -1,15 +1,14 @@
----
-layout: home
-title: 云南大学 · 校园生活
----
-
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>云大校园通</title>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <title>云大校园通 - Cyberpunk Edition</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&family=Orbitron:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/js/controls/OrbitControls.js"></script>
     <style>
         * {
             margin: 0;
@@ -17,445 +16,484 @@ title: 云南大学 · 校园生活
             box-sizing: border-box;
             cursor: none;
         }
+        html {
+            scroll-behavior: smooth;
+        }
         body {
             font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
-            background: #000;
+            background: #0a0a0f;
             color: #fff;
             overflow-x: hidden;
             min-height: 100vh;
+            position: relative;
         }
-        .cursor {
+        #bg-container {
             position: fixed;
-            width: 12px;
-            height: 12px;
-            border-radius: 50%;
-            background: #fff;
-            pointer-events: none;
-            z-index: 9999;
-            mix-blend-mode: difference;
-            transition: transform 0.15s ease-out;
-            box-shadow: 0 0 15px rgba(255,255,255,0.5);
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
         }
-        .cursor-hover {
-            transform: scale(2);
-            opacity: 0.8;
-            box-shadow: 0 0 30px rgba(240,147,51,0.8);
+        #globe-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            opacity: 0.85;
         }
-        .particles-bg {
+        .gradient-overlay {
             position: fixed;
             top: 0;
             left: 0;
             width: 100%;
             height: 100%;
             pointer-events: none;
-            z-index: 0;
-            background: radial-gradient(ellipse at 50% 0%, rgba(240,147,51,0.1) 0%, transparent 50%),
-                        radial-gradient(ellipse at 0% 100%, rgba(102,126,234,0.08) 0%, transparent 50%),
-                        radial-gradient(ellipse at 100% 100%, rgba(220,39,67,0.05) 0%, transparent 50%);
+            z-index: 1;
+            background: 
+                radial-gradient(ellipse at 15% 20%, rgba(139,92,246,0.22) 0%, transparent 45%),
+                radial-gradient(ellipse at 85% 80%, rgba(236,72,153,0.18) 0%, transparent 45%),
+                radial-gradient(ellipse at 50% 50%, rgba(59,130,246,0.12) 0%, transparent 60%),
+                radial-gradient(ellipse at 25% 75%, rgba(245,158,11,0.08) 0%, transparent 50%),
+                radial-gradient(ellipse at 75% 25%, rgba(16,185,129,0.06) 0%, transparent 50%);
+            animation: gradientShift 30s ease-in-out infinite;
         }
-        .particle {
-            position: absolute;
-            width: 4px;
-            height: 4px;
-            background: rgba(255,255,255,0.3);
+        @keyframes gradientShift {
+            0%, 100% { opacity: 0.8; transform: scale(1) rotate(0deg); }
+            25% { opacity: 1; transform: scale(1.02) rotate(1deg); }
+            50% { opacity: 0.9; transform: scale(1) rotate(0deg); }
+            75% { opacity: 1; transform: scale(1.02) rotate(-1deg); }
+        }
+        .noise-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 2;
+            opacity: 0.025;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+            animation: noiseMove 2s steps(2) infinite;
+        }
+        @keyframes noiseMove {
+            0%, 100% { transform: translate(0, 0); }
+            25% { transform: translate(-1%, -1%); }
+            50% { transform: translate(1%, 0); }
+            75% { transform: translate(-1%, 1%); }
+        }
+        .scanline {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 3;
+            background: repeating-linear-gradient(
+                0deg,
+                transparent,
+                transparent 2px,
+                rgba(0, 0, 0, 0.03) 2px,
+                rgba(0, 0, 0, 0.03) 4px
+            );
+        }
+        .cyber-cursor {
+            position: fixed;
+            width: 8px;
+            height: 8px;
             border-radius: 50%;
-            animation: float 6s infinite ease-in-out;
+            background: #00ffff;
+            pointer-events: none;
+            z-index: 9999;
+            transition: transform 0.05s ease-out, opacity 0.15s;
+            box-shadow: 
+                0 0 15px #00ffff,
+                0 0 30px #00ffff,
+                0 0 45px rgba(0, 255, 255, 0.5);
+            mix-blend-mode: screen;
         }
-        @keyframes float {
-            0%, 100% { transform: translateY(0) translateX(0); opacity: 0.3; }
-            50% { transform: translateY(-20px) translateX(10px); opacity: 0.8; }
+        .cyber-cursor::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 3px;
+            height: 3px;
+            border-radius: 50%;
+            background: #fff;
+            box-shadow: 0 0 10px #fff;
         }
-        .instagram-header {
+        .cyber-cursor-hover {
+            transform: scale(3);
+            background: #ff00ff;
+            box-shadow: 
+                0 0 30px #ff00ff,
+                0 0 60px #ff00ff,
+                0 0 90px rgba(255, 0, 255, 0.6);
+        }
+        .cyber-ring {
+            position: fixed;
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            border: 2px solid rgba(0, 255, 255, 0.4);
+            pointer-events: none;
+            z-index: 9998;
+            transition: transform 0.1s ease-out, border-color 0.2s;
+        }
+        .cyber-ring::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            border: 1px solid rgba(255, 0, 255, 0.3);
+        }
+        .cyber-ring-hover {
+            transform: scale(1.5);
+            border-color: rgba(255, 0, 255, 0.9);
+            box-shadow: 
+                0 0 25px rgba(255, 0, 255, 0.8),
+                inset 0 0 15px rgba(255, 0, 255, 0.3);
+        }
+        .header {
             position: fixed;
             top: 0;
             left: 0;
             right: 0;
             z-index: 1000;
-            background: rgba(0,0,0,0.8);
-            backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
-            padding: 12px 20px;
+            background: rgba(10, 10, 15, 0.85);
+            backdrop-filter: blur(100px);
+            -webkit-backdrop-filter: blur(100px);
+            padding: 14px 24px;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            border-bottom: 1px solid rgba(255,255,255,0.1);
-            animation: slideDown 0.5s ease-out;
+            border-bottom: 1px solid rgba(0, 255, 255, 0.1);
+            animation: headerSlide 1s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 
+                0 0 30px rgba(0, 255, 255, 0.05),
+                inset 0 1px 0 rgba(255, 255, 255, 0.05);
         }
-        @keyframes slideDown {
+        @keyframes headerSlide {
             from { transform: translateY(-100%); opacity: 0; }
             to { transform: translateY(0); opacity: 1; }
         }
         .logo {
-            font-size: 1.4rem;
-            font-weight: 700;
-            background: linear-gradient(135deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.8rem;
+            font-weight: 800;
+            background: linear-gradient(90deg, #00ffff, #ff00ff, #00ffff);
+            background-size: 300% 100%;
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
             background-clip: text;
-            animation: gradientShift 3s ease infinite;
-            background-size: 200% 200%;
+            animation: logoGlitch 3s ease-in-out infinite;
+            letter-spacing: 4px;
+            position: relative;
         }
-        @keyframes gradientShift {
-            0% { background-position: 0% 50%; }
-            50% { background-position: 100% 50%; }
-            100% { background-position: 0% 50%; }
+        @keyframes logoGlitch {
+            0%, 100% { 
+                background-position: 0% 50%;
+                filter: drop-shadow(0 0 20px rgba(0, 255, 255, 0.5));
+            }
+            25% { 
+                background-position: 50% 50%;
+                filter: drop-shadow(0 0 30px rgba(255, 0, 255, 0.5));
+            }
+            50% { 
+                background-position: 100% 50%;
+                filter: drop-shadow(0 0 20px rgba(0, 255, 255, 0.5));
+            }
+            75% { 
+                background-position: 50% 50%;
+                filter: drop-shadow(0 0 30px rgba(255, 0, 255, 0.5));
+            }
         }
-        .header-icons {
+        .logo::after {
+            content: 'YD';
+            position: absolute;
+            top: -4px;
+            right: -28px;
+            font-size: 0.8rem;
+            font-weight: 900;
+            color: rgba(0, 255, 255, 0.6);
+            letter-spacing: 2px;
+        }
+        .header-actions {
             display: flex;
             gap: 20px;
-            font-size: 1.3rem;
+            font-size: 1.4rem;
         }
-        .header-icons span {
+        .header-action {
             cursor: pointer;
-            transition: all 0.3s;
+            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
             position: relative;
+            padding: 8px;
+            color: rgba(0, 255, 255, 0.7);
         }
-        .header-icons span:hover {
-            transform: scale(1.2);
-            filter: drop-shadow(0 0 10px rgba(240,147,51,0.5));
-        }
-        .stories-bar {
-            padding: 70px 0 15px;
-            background: rgba(0,0,0,0.6);
-            backdrop-filter: blur(10px);
-            overflow-x: auto;
-            -webkit-overflow-scrolling: touch;
-            animation: fadeInUp 0.6s ease-out 0.2s both;
-        }
-        @keyframes fadeInUp {
-            from { transform: translateY(20px); opacity: 0; }
-            to { transform: translateY(0); opacity: 1; }
-        }
-        .stories-bar::-webkit-scrollbar {
-            display: none;
-        }
-        .stories-container {
-            display: flex;
-            gap: 15px;
-            padding: 0 15px;
-            min-width: max-content;
-        }
-        .story-item {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 6px;
-            cursor: pointer;
-            position: relative;
-        }
-        .story-avatar {
-            width: 66px;
-            height: 66px;
-            border-radius: 50%;
-            padding: 2px;
-            background: linear-gradient(135deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
-            position: relative;
-            transition: all 0.3s ease;
-        }
-        .story-avatar:hover {
-            transform: scale(1.1);
-            box-shadow: 0 0 20px rgba(240,147,51,0.4);
-        }
-        .story-avatar-inner {
-            width: 100%;
-            height: 100%;
-            border-radius: 50%;
-            border: 2px solid #000;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 1.8rem;
-            background: #1a1a1a;
-            transition: background 0.3s;
-        }
-        .story-item:hover .story-avatar-inner {
-            background: #222;
-        }
-        .story-name {
-            font-size: 0.7rem;
-            color: #aaa;
-            max-width: 70px;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-            transition: color 0.3s;
-        }
-        .story-item:hover .story-name {
+        .header-action:hover {
+            transform: scale(1.4);
             color: #fff;
+            filter: drop-shadow(0 0 20px rgba(0, 255, 255, 0.9));
         }
-        .feed-container {
-            max-width: 470px;
-            margin: 0 auto;
-            padding: 15px 0 80px;
+        .header-action::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 40px;
+            height: 40px;
+            border: 1px solid rgba(0, 255, 255, 0.3);
+            border-radius: 50%;
+            opacity: 0;
+            transition: opacity 0.4s, transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .header-action:hover::before {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1.5);
+        }
+        .hero-section {
+            padding: 160px 20px 100px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            z-index: 10;
+        }
+        .hero-grid {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 600px;
+            height: 600px;
+            opacity: 0.08;
+        }
+        .hero-grid::before, .hero-grid::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image: 
+                linear-gradient(rgba(0, 255, 255, 0.3) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 255, 255, 0.3) 1px, transparent 1px);
+            background-size: 40px 40px;
+            animation: gridRotate 30s linear infinite;
+        }
+        .hero-grid::after {
+            animation-direction: reverse;
+            opacity: 0.5;
+        }
+        @keyframes gridRotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .hero-core {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 300px;
+            height: 300px;
+        }
+        .core-ring {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+            border: 2px solid rgba(0, 255, 255, 0.2);
+            animation: corePulse 4s ease-in-out infinite;
+        }
+        .core-ring:nth-child(1) {
+            width: 100px;
+            height: 100px;
+            animation-duration: 2s;
+        }
+        .core-ring:nth-child(2) {
+            width: 180px;
+            height: 180px;
+            animation-duration: 3s;
+            animation-delay: 0.5s;
+        }
+        .core-ring:nth-child(3) {
+            width: 260px;
+            height: 260px;
+            animation-duration: 4s;
+            animation-delay: 1s;
+        }
+        .core-ring:nth-child(4) {
+            width: 300px;
+            height: 300px;
+            animation-duration: 5s;
+            animation-delay: 1.5s;
+            border-color: rgba(255, 0, 255, 0.2);
+        }
+        @keyframes corePulse {
+            0%, 100% { 
+                transform: translate(-50%, -50%) scale(1); 
+                opacity: 0.4; 
+                box-shadow: 0 0 30px rgba(0, 255, 255, 0.2);
+            }
+            50% { 
+                transform: translate(-50%, -50%) scale(1.1); 
+                opacity: 0.8; 
+                box-shadow: 0 0 60px rgba(0, 255, 255, 0.4), 0 0 100px rgba(255, 0, 255, 0.2);
+            }
+        }
+        .hero-title-container {
+            position: relative;
+            margin-bottom: 20px;
+            z-index: 1;
+        }
+        .hero-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 4.5rem;
+            font-weight: 900;
+            background: linear-gradient(90deg, 
+                #00ffff 0%, 
+                #00d4ff 20%, 
+                #ff00ff 50%, 
+                #ff0080 70%, 
+                #00ffff 100%);
+            background-size: 400% 100%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: titleGlitch 8s ease-in-out infinite, titleGradient 6s ease infinite;
+            letter-spacing: 8px;
+            position: relative;
+            display: inline-block;
+            filter: drop-shadow(0 0 30px rgba(0, 255, 255, 0.5));
+        }
+        @keyframes titleGlitch {
+            0%, 90%, 100% { 
+                transform: translateX(0);
+                filter: drop-shadow(0 0 30px rgba(0, 255, 255, 0.5));
+            }
+            92% { 
+                transform: translateX(-2px);
+                filter: drop-shadow(0 0 30px rgba(255, 0, 255, 0.5));
+            }
+            94% { 
+                transform: translateX(2px);
+                filter: drop-shadow(0 0 30px rgba(0, 255, 255, 0.5));
+            }
+            96% { 
+                transform: translateX(-1px);
+                filter: drop-shadow(0 0 30px rgba(255, 0, 255, 0.5));
+            }
+            98% { 
+                transform: translateX(1px);
+                filter: drop-shadow(0 0 30px rgba(0, 255, 255, 0.5));
+            }
+        }
+        @keyframes titleGradient {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+        .hero-subtitle {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.1rem;
+            color: rgba(0, 255, 255, 0.8);
+            font-weight: 400;
+            letter-spacing: 8px;
+            text-transform: uppercase;
+            position: relative;
+            display: inline-block;
+            opacity: 0;
+            animation: subtitleFade 1.5s ease-out 0.8s forwards;
+        }
+        @keyframes subtitleFade {
+            from { opacity: 0; transform: translateY(25px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .hero-subtitle::before,
+        .hero-subtitle::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            width: 80px;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #00ffff, #ff00ff);
+        }
+        .hero-subtitle::before {
+            right: 100%;
+            margin-right: 20px;
+        }
+        .hero-subtitle::after {
+            left: 100%;
+            margin-left: 20px;
+            background: linear-gradient(90deg, #ff00ff, #00ffff, transparent);
+        }
+        .hero-stats {
+            display: flex;
+            justify-content: center;
+            gap: 60px;
+            margin-top: 50px;
             position: relative;
             z-index: 1;
         }
-        .post-card {
-            background: rgba(17,17,17,0.8);
-            backdrop-filter: blur(10px);
-            border-radius: 16px;
-            margin-bottom: 20px;
-            overflow: hidden;
-            border: 1px solid rgba(255,255,255,0.1);
-            transition: all 0.3s ease;
-            animation: cardAppear 0.5s ease-out backwards;
-        }
-        .post-card:hover {
-            transform: translateY(-3px);
-            border-color: rgba(255,255,255,0.2);
-            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
-        }
-        @keyframes cardAppear {
-            from { transform: translateY(30px); opacity: 0; }
-            to { transform: translateY(0); opacity: 1; }
-        }
-        .post-header {
-            display: flex;
-            align-items: center;
-            padding: 12px 15px;
-            gap: 10px;
-        }
-        .post-avatar {
-            width: 36px;
-            height: 36px;
-            border-radius: 50%;
-            background: linear-gradient(135deg, #667eea, #764ba2);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 1.1rem;
-            transition: transform 0.3s;
-        }
-        .post-avatar:hover {
-            transform: scale(1.1);
-        }
-        .post-user {
-            flex: 1;
-        }
-        .post-username {
-            font-size: 0.85rem;
-            font-weight: 600;
-            color: #fff;
-            transition: color 0.3s;
-        }
-        .post-username:hover {
-            color: #f09433;
-        }
-        .post-location {
-            font-size: 0.7rem;
-            color: #888;
-        }
-        .post-more {
-            color: #fff;
-            font-size: 1.2rem;
-            cursor: pointer;
-            transition: transform 0.3s;
-        }
-        .post-more:hover {
-            transform: rotate(90deg);
-        }
-        .post-image {
-            width: 100%;
-            aspect-ratio: 1;
-            background: linear-gradient(135deg, #1a1a2e, #16213e);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 5rem;
-            position: relative;
-            overflow: hidden;
-        }
-        .post-image::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: linear-gradient(45deg, transparent 40%, rgba(255,255,255,0.03) 50%, transparent 60%);
-            animation: shimmer 3s infinite;
-        }
-        @keyframes shimmer {
-            0% { transform: translateX(-100%); }
-            100% { transform: translateX(100%); }
-        }
-        .post-actions {
-            display: flex;
-            justify-content: space-between;
-            padding: 12px 15px;
-        }
-        .action-left, .action-right {
-            display: flex;
-            gap: 15px;
-            font-size: 1.4rem;
-        }
-        .action-icon {
-            cursor: pointer;
-            transition: all 0.2s;
-            position: relative;
-        }
-        .action-icon:hover {
-            transform: scale(1.3);
-        }
-        .action-icon.like:hover {
-            color: #e6683c;
-        }
-        .action-icon.like.liked {
-            color: #e6683c;
-            animation: likePop 0.3s ease;
-        }
-        @keyframes likePop {
-            0% { transform: scale(1); }
-            50% { transform: scale(1.5); }
-            100% { transform: scale(1); }
-        }
-        .post-likes {
-            padding: 0 15px 8px;
-            font-size: 0.85rem;
-            font-weight: 600;
-        }
-        .post-caption {
-            padding: 0 15px 12px;
-            font-size: 0.85rem;
-            line-height: 1.5;
-            color: #ccc;
-        }
-        .post-time {
-            padding: 0 15px 12px;
-            font-size: 0.7rem;
-            color: #666;
-        }
-        .service-grid {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 1px;
-            background: rgba(255,255,255,0.1);
-            border-radius: 12px;
-            overflow: hidden;
-            margin: 0 15px 20px;
-            animation: fadeInUp 0.6s ease-out 0.4s both;
-        }
-        .service-item {
-            background: rgba(17,17,17,0.8);
-            backdrop-filter: blur(10px);
-            padding: 25px 10px;
+        .stat-item {
             text-align: center;
-            cursor: pointer;
-            transition: all 0.3s;
-            position: relative;
-            overflow: hidden;
-        }
-        .service-item::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            height: 3px;
-            background: linear-gradient(90deg, transparent, #f09433, transparent);
-            transform: scaleX(0);
-            transition: transform 0.3s;
-        }
-        .service-item:hover {
-            background: rgba(30,30,30,0.9);
-            transform: translateY(-5px);
-        }
-        .service-item:hover::before {
-            transform: scaleX(1);
-        }
-        .service-icon {
-            font-size: 2rem;
-            margin-bottom: 10px;
-            filter: drop-shadow(0 4px 8px rgba(0,0,0,0.3));
-            transition: transform 0.3s;
-        }
-        .service-item:hover .service-icon {
-            transform: scale(1.2) rotate(5deg);
-        }
-        .service-name {
-            font-size: 0.75rem;
-            color: #aaa;
-            transition: color 0.3s;
-        }
-        .service-item:hover .service-name {
-            color: #fff;
-        }
-        .bottom-nav {
-            position: fixed;
-            bottom: 0;
-            left: 0;
-            right: 0;
-            background: rgba(0,0,0,0.95);
-            backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
-            padding: 12px 0;
-            display: flex;
-            justify-content: space-around;
-            border-top: 1px solid rgba(255,255,255,0.1);
-            z-index: 1000;
-            animation: slideUp 0.5s ease-out;
-        }
-        @keyframes slideUp {
-            from { transform: translateY(100%); opacity: 0; }
-            to { transform: translateY(0); opacity: 1; }
-        }
-        .nav-item {
-            font-size: 1.5rem;
-            cursor: pointer;
-            padding: 8px 20px;
-            border-radius: 20px;
-            transition: all 0.3s;
             position: relative;
         }
-        .nav-item::after {
+        .stat-number {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2.8rem;
+            font-weight: 800;
+            color: #00ffff;
+            text-shadow: 0 0 20px rgba(0, 255, 255, 0.8);
+            position: relative;
+        }
+        .stat-label {
+            font-size: 0.85rem;
+            color: #6b7280;
+            margin-top: 8px;
+            letter-spacing: 2px;
+        }
+        .stat-item::before {
             content: '';
             position: absolute;
-            bottom: -2px;
-            left: 50%;
-            transform: translateX(-50%);
-            width: 0;
-            height: 2px;
-            background: linear-gradient(90deg, #f09433, #dc2743);
-            transition: width 0.3s;
+            top: 50%;
+            right: -30px;
+            transform: translateY(-50%);
+            width: 1px;
+            height: 40px;
+            background: linear-gradient(180deg, transparent, rgba(0, 255, 255, 0.5), transparent);
         }
-        .nav-item:hover, .nav-item.active {
-            background: rgba(255,255,255,0.08);
-            transform: translateY(-2px);
+        .stat-item:last-child::before {
+            display: none;
         }
-        .nav-item.active::after {
-            width: 60%;
-        }
-        .section-title {
-            padding: 20px 15px 15px;
-            font-size: 1.1rem;
-            font-weight: 700;
-            color: #fff;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-        .section-title::before {
-            content: '';
-            width: 4px;
-            height: 16px;
-            background: linear-gradient(180deg, #f09433, #dc2743);
-            border-radius: 2px;
-        }
-        .quick-access {
+        .quick-actions {
             display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 12px;
-            padding: 0 15px;
-            margin-bottom: 20px;
-            animation: fadeInUp 0.6s ease-out 0.6s both;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 18px;
+            padding: 0 20px;
+            max-width: 560px;
+            margin: 0 auto 60px;
+            position: relative;
+            z-index: 10;
         }
         .quick-card {
-            background: linear-gradient(135deg, rgba(102,126,234,0.25), rgba(118,75,162,0.25));
-            border-radius: 18px;
-            padding: 22px;
-            cursor: pointer;
-            transition: all 0.3s;
-            border: 1px solid rgba(255,255,255,0.08);
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(80px);
+            -webkit-backdrop-filter: blur(80px);
+            border-radius: 24px;
+            padding: 28px 14px;
+            text-align: center;
+            border: 1px solid rgba(0, 255, 255, 0.15);
+            transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
             position: relative;
             overflow: hidden;
         }
@@ -465,351 +503,829 @@ title: 云南大学 · 校园生活
             top: 0;
             left: 0;
             right: 0;
-            bottom: 0;
-            background: linear-gradient(135deg, rgba(255,255,255,0.05) 0%, transparent 50%);
-            opacity: 0;
-            transition: opacity 0.3s;
+            height: 3px;
+            background: linear-gradient(90deg, #00ffff, #ff00ff, #00ffff);
+            background-size: 200% 100%;
+            transform: scaleX(0);
+            transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+            animation: borderGlow 3s ease infinite;
+        }
+        @keyframes borderGlow {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+        .quick-card::after {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 150%;
+            height: 150%;
+            background: radial-gradient(circle, rgba(0, 255, 255, 0.15) 0%, transparent 60%);
+            transform: scale(0);
+            transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
         }
         .quick-card:hover {
-            transform: translateY(-5px) scale(1.02);
-            border-color: rgba(255,255,255,0.2);
-            box-shadow: 0 15px 40px rgba(102,126,234,0.2);
+            transform: translateY(-20px) scale(1.08);
+            border-color: rgba(0, 255, 255, 0.5);
+            box-shadow: 
+                0 50px 100px rgba(0, 0, 0, 0.5),
+                0 0 50px rgba(0, 255, 255, 0.3),
+                0 0 100px rgba(255, 0, 255, 0.2),
+                inset 0 0 30px rgba(0, 255, 255, 0.05);
         }
         .quick-card:hover::before {
-            opacity: 1;
+            transform: scaleX(1);
         }
-        .quick-card .icon {
-            font-size: 2.2rem;
-            margin-bottom: 12px;
-            transition: transform 0.3s;
+        .quick-card:hover::after {
+            transform: scale(1);
         }
-        .quick-card:hover .icon {
-            transform: scale(1.15);
+        .quick-icon {
+            font-size: 3rem;
+            margin-bottom: 14px;
+            transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.4s;
+            display: inline-block;
         }
-        .quick-card .title {
-            font-size: 1rem;
+        .quick-card:hover .quick-icon {
+            transform: scale(1.5) rotate(15deg);
+            filter: drop-shadow(0 0 30px rgba(0, 255, 255, 0.9));
+        }
+        .quick-label {
+            font-size: 0.95rem;
+            color: #e5e7eb;
             font-weight: 600;
-            margin-bottom: 6px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            position: relative;
         }
-        .quick-card .desc {
-            font-size: 0.78rem;
-            color: #aaa;
+        .features-section {
+            max-width: 580px;
+            margin: 80px auto;
+            padding: 0 20px;
+            position: relative;
+            z-index: 10;
         }
-        .quick-card.large {
-            grid-column: span 2;
-            background: linear-gradient(135deg, rgba(240,147,51,0.25), rgba(220,39,67,0.25));
-        }
-        .quick-card.large:hover {
-            box-shadow: 0 15px 40px rgba(240,147,51,0.2);
-        }
-        .live-badge {
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-            background: linear-gradient(135deg, #dc2743, #e6683c);
-            color: white;
-            padding: 4px 12px;
-            border-radius: 20px;
-            font-size: 0.7rem;
-            font-weight: 600;
-            margin-left: 10px;
-            animation: livePulse 2s infinite;
-        }
-        @keyframes livePulse {
-            0%, 100% { box-shadow: 0 0 0 0 rgba(220,39,67,0.4); }
-            50% { box-shadow: 0 0 0 8px rgba(220,39,67,0); }
-        }
-        .live-dot {
-            width: 6px;
-            height: 6px;
-            background: white;
-            border-radius: 50%;
-            animation: pulse 1.5s infinite;
-        }
-        @keyframes pulse {
-            0%, 100% { opacity: 1; transform: scale(1); }
-            50% { opacity: 0.6; transform: scale(0.8); }
-        }
-        .campus-info {
-            background: linear-gradient(135deg, rgba(240,147,51,0.15), rgba(220,39,67,0.15));
-            margin: 0 15px 20px;
-            padding: 22px;
-            border-radius: 18px;
-            border: 1px solid rgba(255,255,255,0.08);
-            transition: all 0.3s;
-            animation: fadeInUp 0.6s ease-out 0.5s both;
-        }
-        .campus-info:hover {
-            border-color: rgba(255,255,255,0.15);
-            transform: translateY(-2px);
-        }
-        .campus-info h3 {
-            font-size: 1rem;
-            margin-bottom: 12px;
+        .section-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.4rem;
+            font-weight: 700;
+            margin-bottom: 30px;
+            padding-left: 16px;
+            position: relative;
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 14px;
+            color: #00ffff;
+            letter-spacing: 3px;
         }
-        .campus-info p {
-            font-size: 0.82rem;
-            color: #aaa;
+        .section-title::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 4px;
+            height: 28px;
+            background: linear-gradient(180deg, #00ffff, #ff00ff);
+            border-radius: 2px;
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.6);
+        }
+        .section-title::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: linear-gradient(90deg, rgba(0, 255, 255, 0.5), rgba(255, 0, 255, 0.3), transparent);
+        }
+        .feature-card {
+            background: rgba(0, 0, 0, 0.35);
+            backdrop-filter: blur(60px);
+            border-radius: 24px;
+            padding: 26px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(0, 255, 255, 0.1);
+            transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+            display: flex;
+            gap: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+        .feature-card::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 5px;
+            background: linear-gradient(180deg, #00ffff, #ff00ff);
+            transform: scaleY(0);
+            transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+            border-radius: 3px;
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.5);
+        }
+        .feature-card::after {
+            content: '';
+            position: absolute;
+            top: -60%;
+            right: -60%;
+            width: 180px;
+            height: 180px;
+            background: radial-gradient(circle, rgba(0, 255, 255, 0.12) 0%, transparent 70%);
+            border-radius: 50%;
+            transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .feature-card:hover {
+            transform: translateX(16px);
+            border-color: rgba(0, 255, 255, 0.4);
+            box-shadow: 
+                0 25px 60px rgba(0, 0, 0, 0.5),
+                0 0 40px rgba(0, 255, 255, 0.15),
+                inset 0 0 40px rgba(0, 255, 255, 0.05);
+        }
+        .feature-card:hover::before {
+            transform: scaleY(1);
+        }
+        .feature-card:hover::after {
+            transform: scale(2);
+        }
+        .feature-icon {
+            width: 56px;
+            height: 56px;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            flex-shrink: 0;
+            background: linear-gradient(135deg, rgba(0, 255, 255, 0.15), rgba(255, 0, 255, 0.15));
+            border: 1px solid rgba(0, 255, 255, 0.2);
+            transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+            position: relative;
+        }
+        .feature-icon::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.1), transparent);
+            border-radius: 16px;
+        }
+        .feature-card:hover .feature-icon {
+            transform: scale(1.3);
+            background: linear-gradient(135deg, rgba(0, 255, 255, 0.3), rgba(255, 0, 255, 0.3));
+            box-shadow: 0 0 30px rgba(0, 255, 255, 0.4);
+        }
+        .feature-content {
+            flex: 1;
+        }
+        .feature-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #fff;
+            transition: color 0.35s;
+        }
+        .feature-card:hover .feature-title {
+            color: #00ffff;
+        }
+        .feature-desc {
+            font-size: 0.9rem;
+            color: #9ca3af;
             line-height: 1.6;
         }
-        .ripple-effect {
+        .news-section {
+            max-width: 580px;
+            margin: 80px auto;
+            padding: 0 20px;
+            position: relative;
+            z-index: 10;
+        }
+        .news-card {
+            background: rgba(0, 0, 0, 0.35);
+            backdrop-filter: blur(60px);
+            border-radius: 22px;
+            padding: 24px;
+            margin-bottom: 18px;
+            border: 1px solid rgba(0, 255, 255, 0.08);
+            transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+            position: relative;
+            overflow: hidden;
+        }
+        .news-card::before {
+            content: '';
             position: absolute;
-            border-radius: 50%;
-            background: rgba(255,255,255,0.3);
-            transform: scale(0);
-            animation: ripple 0.6s linear;
-            pointer-events: none;
-        }
-        @keyframes ripple {
-            to { transform: scale(4); opacity: 0; }
-        }
-        .scroll-indicator {
-            position: fixed;
-            top: 70px;
+            top: 0;
             left: 0;
             right: 0;
             height: 3px;
-            background: linear-gradient(90deg, #f09433, #dc2743);
+            background: linear-gradient(90deg, #00ffff, #ff00ff, transparent);
+            transform: scaleX(0);
+            transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .news-card:hover {
+            border-color: rgba(0, 255, 255, 0.3);
+            transform: translateY(-10px);
+            box-shadow: 
+                0 30px 70px rgba(0, 0, 0, 0.5),
+                0 0 50px rgba(0, 255, 255, 0.12);
+        }
+        .news-card:hover::before {
+            transform: scaleX(1);
+        }
+        .news-header {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 16px;
+        }
+        .news-tag {
+            padding: 6px 16px;
+            border-radius: 16px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            background: linear-gradient(135deg, rgba(0, 255, 255, 0.2), rgba(255, 0, 255, 0.2));
+            color: #00ffff;
+            border: 1px solid rgba(0, 255, 255, 0.3);
+            box-shadow: 0 0 15px rgba(0, 255, 255, 0.2);
+        }
+        .news-time {
+            font-size: 0.82rem;
+            color: #6b7280;
+        }
+        .news-title {
+            font-size: 1.05rem;
+            font-weight: 600;
+            color: #fff;
+            line-height: 1.6;
+            margin-bottom: 12px;
+            transition: color 0.35s;
+        }
+        .news-card:hover .news-title {
+            color: #00ffff;
+        }
+        .news-preview {
+            font-size: 0.9rem;
+            color: #9ca3af;
+            line-height: 1.7;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        .cyber-lines {
+            position: fixed;
+            top: 0;
+            left: 15px;
+            width: 2px;
+            height: 100%;
+            background: linear-gradient(180deg, 
+                transparent 0%, 
+                rgba(0, 255, 255, 0.7) 20%, 
+                rgba(255, 0, 255, 0.5) 50%, 
+                rgba(0, 255, 255, 0.7) 80%, 
+                transparent 100%);
+            z-index: 5;
+            animation: cyberLine 8s ease-in-out infinite;
+            border-radius: 1px;
+            box-shadow: 0 0 15px rgba(0, 255, 255, 0.5);
+        }
+        .cyber-lines.right {
+            left: auto;
+            right: 15px;
+            background: linear-gradient(180deg, 
+                transparent 0%, 
+                rgba(255, 0, 255, 0.5) 20%, 
+                rgba(0, 255, 255, 0.7) 50%, 
+                rgba(255, 0, 255, 0.5) 80%, 
+                transparent 100%);
+            animation-delay: 4s;
+        }
+        @keyframes cyberLine {
+            0%, 100% { 
+                opacity: 0.4; 
+                box-shadow: 0 0 15px rgba(0, 255, 255, 0.3);
+            }
+            50% { 
+                opacity: 0.9; 
+                box-shadow: 0 0 30px rgba(0, 255, 255, 0.6), 0 0 50px rgba(255, 0, 255, 0.3);
+            }
+        }
+        .floating-particles {
+            position: fixed;
+            width: 4px;
+            height: 4px;
+            border-radius: 50%;
+            background: #00ffff;
+            pointer-events: none;
+            z-index: 5;
+            animation: floatParticle 15s ease-in-out infinite;
+            box-shadow: 0 0 10px rgba(0, 255, 255, 0.8);
+        }
+        .floating-particles:nth-child(1) { top: 10%; left: 10%; animation-delay: 0s; }
+        .floating-particles:nth-child(2) { top: 20%; left: 85%; animation-delay: 3s; background: #ff00ff; }
+        .floating-particles:nth-child(3) { top: 40%; left: 15%; animation-delay: 6s; }
+        .floating-particles:nth-child(4) { top: 60%; left: 90%; animation-delay: 9s; background: #ff00ff; }
+        .floating-particles:nth-child(5) { top: 80%; left: 20%; animation-delay: 12s; }
+        @keyframes floatParticle {
+            0%, 100% { transform: translate(0, 0) scale(1); opacity: 0.3; }
+            25% { transform: translate(30px, -40px) scale(1.5); opacity: 0.8; }
+            50% { transform: translate(-20px, -60px) scale(0.8); opacity: 0.5; }
+            75% { transform: translate(40px, -30px) scale(1.2); opacity: 0.7; }
+        }
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(10, 10, 15, 0.95);
+            backdrop-filter: blur(100px);
+            -webkit-backdrop-filter: blur(100px);
+            padding: 16px 0 28px;
+            display: flex;
+            justify-content: space-around;
+            z-index: 1000;
+            border-top: 1px solid rgba(0, 255, 255, 0.1);
+            box-shadow: 
+                0 0 30px rgba(0, 0, 0, 0.5),
+                inset 0 1px 0 rgba(255, 255, 255, 0.05);
+        }
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            color: #6b7280;
+            text-decoration: none;
+            font-size: 0.78rem;
+            transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+            padding: 12px 22px;
+            border-radius: 24px;
+            position: relative;
+        }
+        .nav-item::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 3px;
+            background: linear-gradient(90deg, #00ffff, #ff00ff);
+            border-radius: 2px;
+            transition: width 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 0 15px rgba(0, 255, 255, 0.7);
+        }
+        .nav-item.active, .nav-item:hover {
+            color: #00ffff;
+            transform: translateY(-12px);
+        }
+        .nav-item.active::before, .nav-item:hover::before {
+            width: 70%;
+        }
+        .nav-item.active span:first-child, .nav-item:hover span:first-child {
+            filter: drop-shadow(0 0 25px rgba(0, 255, 255, 0.9));
+        }
+        .nav-item span:first-child {
+            font-size: 1.7rem;
+            transition: filter 0.5s, transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .nav-item.active span:first-child, .nav-item:hover span:first-child {
+            transform: scale(1.4);
+        }
+        .scroll-indicator {
+            position: fixed;
+            top: 68px;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #00ffff, #ff00ff, #00ffff);
+            background-size: 200% 100%;
             transform: scaleX(0);
             transform-origin: left;
             z-index: 1001;
-            transition: transform 0.1s;
+            transition: transform 0.15s;
+            border-radius: 2px;
+            box-shadow: 0 0 15px rgba(0, 255, 255, 0.7);
+            animation: indicatorGlow 3s ease infinite;
         }
-        @media (max-width: 480px) {
-            .feed-container {
-                padding: 15px 0 80px;
+        @keyframes indicatorGlow {
+            0%, 100% { 
+                background-position: 0% 50%;
+                box-shadow: 0 0 15px rgba(0, 255, 255, 0.7);
             }
-            .service-grid {
-                margin: 0 10px 20px;
+            50% { 
+                background-position: 100% 50%;
+                box-shadow: 0 0 25px rgba(255, 0, 255, 0.7);
             }
-            .nav-item {
-                font-size: 1.3rem;
-                padding: 6px 15px;
+        }
+        .footer {
+            padding: 120px 20px 140px;
+            text-align: center;
+            color: #6b7280;
+            font-size: 0.85rem;
+            position: relative;
+            z-index: 10;
+        }
+        .footer::before {
+            content: '';
+            position: absolute;
+            top: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 150px;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, rgba(0, 255, 255, 0.5), rgba(255, 0, 255, 0.5), transparent);
+        }
+        .footer-links {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-bottom: 20px;
+            font-size: 0.8rem;
+        }
+        .footer-links a {
+            color: #6b7280;
+            text-decoration: none;
+            transition: color 0.3s;
+        }
+        .footer-links a:hover {
+            color: #00ffff;
+        }
+        .copyright {
+            letter-spacing: 2px;
+        }
+        @media (min-width: 768px) {
+            .hero-title {
+                font-size: 6.5rem;
+            }
+            .hero-grid {
+                width: 800px;
+                height: 800px;
+            }
+            .hero-core {
+                width: 400px;
+                height: 400px;
+            }
+            .core-ring:nth-child(1) { width: 150px; height: 150px; }
+            .core-ring:nth-child(2) { width: 250px; height: 250px; }
+            .core-ring:nth-child(3) { width: 350px; height: 350px; }
+            .core-ring:nth-child(4) { width: 400px; height: 400px; }
+            .quick-actions {
+                max-width: 680px;
+                gap: 24px;
+            }
+            .features-section, .news-section {
+                max-width: 680px;
+            }
+            .hero-stats {
+                gap: 100px;
+            }
+            .stat-number {
+                font-size: 3.5rem;
+            }
+            .cyber-lines {
+                left: 30px;
+            }
+            .cyber-lines.right {
+                right: 30px;
             }
         }
     </style>
 </head>
 <body>
-    <div class="particles-bg" id="particles"></div>
+    <div id="bg-container"></div>
+    <canvas id="globe-canvas"></canvas>
+    <div class="gradient-overlay"></div>
+    <div class="noise-overlay"></div>
+    <div class="scanline"></div>
+    
+    <div class="cyber-lines"></div>
+    <div class="cyber-lines right"></div>
+    <div class="floating-particles"></div>
+    <div class="floating-particles"></div>
+    <div class="floating-particles"></div>
+    <div class="floating-particles"></div>
+    <div class="floating-particles"></div>
+    
     <div class="scroll-indicator" id="scrollIndicator"></div>
     
-    <div class="instagram-header">
-        <div class="logo">云大校园通</div>
-        <div class="header-icons">
-            <span>➕</span>
-            <span>❤️</span>
-            <span>💬</span>
+    <header class="header">
+        <div class="logo">YUNDA</div>
+        <div class="header-actions">
+            <span class="header-action">🔍</span>
+            <span class="header-action">🔔</span>
         </div>
-    </div>
+    </header>
 
-    <div class="stories-bar">
-        <div class="stories-container">
-            <div class="story-item" onclick="location.href='schedule.html'">
-                <div class="story-avatar">
-                    <div class="story-avatar-inner">📚</div>
-                </div>
-                <span class="story-name">课表查询</span>
+    <section class="hero-section">
+        <div class="hero-grid"></div>
+        <div class="hero-core">
+            <div class="core-ring"></div>
+            <div class="core-ring"></div>
+            <div class="core-ring"></div>
+            <div class="core-ring"></div>
+        </div>
+        <div class="hero-title-container">
+            <h1 class="hero-title">YUNNAN</h1>
+        </div>
+        <p class="hero-subtitle">University Campus Hub</p>
+        <div class="hero-stats">
+            <div class="stat-item">
+                <div class="stat-number">100K+</div>
+                <div class="stat-label">学生</div>
             </div>
-            <div class="story-item" onclick="location.href='canteen.html'">
-                <div class="story-avatar">
-                    <div class="story-avatar-inner">🍜</div>
-                </div>
-                <span class="story-name">食堂菜单</span>
+            <div class="stat-item">
+                <div class="stat-number">200+</div>
+                <div class="stat-label">建筑</div>
             </div>
-            <div class="story-item" onclick="location.href='campus-map.html'">
-                <div class="story-avatar">
-                    <div class="story-avatar-inner">🗺️</div>
-                </div>
-                <span class="story-name">校园地图</span>
-            </div>
-            <div class="story-item" onclick="location.href='contacts.html'">
-                <div class="story-avatar">
-                    <div class="story-avatar-inner">📞</div>
-                </div>
-                <span class="story-name">常用电话</span>
-            </div>
-            <div class="story-item" onclick="location.href='lost-found.html'">
-                <div class="story-avatar">
-                    <div class="story-avatar-inner">🔍</div>
-                </div>
-                <span class="story-name">失物招领</span>
-            </div>
-            <div class="story-item">
-                <div class="story-avatar">
-                    <div class="story-avatar-inner">🏆</div>
-                </div>
-                <span class="story-name">今日推荐</span>
+            <div class="stat-item">
+                <div class="stat-number">50+</div>
+                <div class="stat-label">食堂</div>
             </div>
         </div>
-    </div>
+    </section>
 
-    <div class="feed-container">
-        <div class="section-title">📍 快捷服务</div>
-        <div class="service-grid">
-            <div class="service-item" onclick="rippleClick(this); location.href='schedule.html'">
-                <div class="service-icon">📅</div>
-                <div class="service-name">课表查询</div>
-            </div>
-            <div class="service-item" onclick="rippleClick(this); location.href='canteen.html'">
-                <div class="service-icon">🍽️</div>
-                <div class="service-name">食堂菜单</div>
-            </div>
-            <div class="service-item" onclick="rippleClick(this); location.href='campus-map.html'">
-                <div class="service-icon">🗺️</div>
-                <div class="service-name">校园地图</div>
-            </div>
-            <div class="service-item" onclick="rippleClick(this); location.href='contacts.html'">
-                <div class="service-icon">📞</div>
-                <div class="service-name">常用电话</div>
-            </div>
-            <div class="service-item" onclick="rippleClick(this); location.href='lost-found.html'">
-                <div class="service-icon">🔍</div>
-                <div class="service-name">失物招领</div>
-            </div>
-            <div class="service-item" onclick="rippleClick(this)">
-                <div class="service-icon">📰</div>
-                <div class="service-name">校园资讯</div>
-            </div>
+    <section class="quick-actions">
+        <div class="quick-card" onclick="location.href='schedule.html'">
+            <span class="quick-icon">📅</span>
+            <span class="quick-label">课表</span>
         </div>
+        <div class="quick-card" onclick="location.href='canteen.html'">
+            <span class="quick-icon">🍜</span>
+            <span class="quick-label">食堂</span>
+        </div>
+        <div class="quick-card" onclick="location.href='campus-map.html'">
+            <span class="quick-icon">🗺️</span>
+            <span class="quick-label">地图</span>
+        </div>
+        <div class="quick-card" onclick="location.href='lost-found.html'">
+            <span class="quick-icon">🔍</span>
+            <span class="quick-label">招领</span>
+        </div>
+    </section>
 
-        <div class="campus-info">
-            <h3>🎓 云南大学 <span class="live-badge"><span class="live-dot"></span>LIVE</span></h3>
-            <p>云南大学始建于1922年，是国家"双一流"建设高校。校园位于昆明市呈贡区大学城，占地面积2600余亩，风景秀丽，环境宜人。欢迎来到云大，开启你的大学之旅！</p>
+    <section class="features-section">
+        <h2 class="section-title">SERVICES</h2>
+        <div class="feature-card" onclick="location.href='schedule.html'">
+            <div class="feature-icon">📅</div>
+            <div class="feature-content">
+                <div class="feature-title">课表查询</div>
+                <div class="feature-desc">智能课表系统，实时查看课程安排，快速定位教室位置</div>
+            </div>
         </div>
+        <div class="feature-card" onclick="location.href='canteen.html'">
+            <div class="feature-icon">🍜</div>
+            <div class="feature-content">
+                <div class="feature-title">食堂菜单</div>
+                <div class="feature-desc">浏览各食堂今日菜单，AI美食推荐，扫码点餐</div>
+            </div>
+        </div>
+        <div class="feature-card" onclick="location.href='campus-map.html'">
+            <div class="feature-icon">🗺️</div>
+            <div class="feature-content">
+                <div class="feature-title">校园导航</div>
+                <div class="feature-desc">3D校园地图，自习室查询，实时导航指引</div>
+            </div>
+        </div>
+        <div class="feature-card" onclick="location.href='contacts.html'">
+            <div class="feature-icon">📞</div>
+            <div class="feature-content">
+                <div class="feature-title">常用电话</div>
+                <div class="feature-desc">学校各部门联系方式，紧急求助一键拨打</div>
+            </div>
+        </div>
+        <div class="feature-card" onclick="location.href='lost-found.html'">
+            <div class="feature-icon">🔍</div>
+            <div class="feature-content">
+                <div class="feature-title">失物招领</div>
+                <div class="feature-desc">智能匹配系统，帮助失物快速回家</div>
+            </div>
+        </div>
+    </section>
 
-        <div class="section-title">🔥 热门功能</div>
-        <div class="quick-access">
-            <div class="quick-card" onclick="rippleClick(this); location.href='schedule.html'">
-                <div class="icon">📅</div>
-                <div class="title">今日课表</div>
-                <div class="desc">查看今日课程安排</div>
+    <section class="news-section">
+        <h2 class="section-title">NEWS</h2>
+        <div class="news-card">
+            <div class="news-header">
+                <span class="news-tag">NOTICE</span>
+                <span class="news-time">2小时前</span>
             </div>
-            <div class="quick-card" onclick="rippleClick(this); location.href='canteen.html'">
-                <div class="icon">🍜</div>
-                <div class="title">知味堂推荐</div>
-                <div class="desc">今晚吃什么？</div>
-            </div>
-            <div class="quick-card large" onclick="rippleClick(this); location.href='campus-map.html'">
-                <div class="icon">🗺️</div>
-                <div class="title">图书馆自习室余位</div>
-                <div class="desc">实时查看图书馆、各教学楼自习室空余座位</div>
-            </div>
+            <div class="news-title">秋季学期体质健康测试通知</div>
+            <div class="news-preview">根据教育部要求，我校将于10月15日至11月30日开展学生体质健康测试工作...</div>
         </div>
+        <div class="news-card">
+            <div class="news-header">
+                <span class="news-tag">EVENT</span>
+                <span class="news-time">5小时前</span>
+            </div>
+            <div class="news-title">云大讲坛：人工智能与未来教育</div>
+            <div class="news-preview">特邀清华大学教授来校讲学，探讨AI对教育领域的深刻影响...</div>
+        </div>
+        <div class="news-card">
+            <div class="news-header">
+                <span class="news-tag">RESEARCH</span>
+                <span class="news-time">昨天</span>
+            </div>
+            <div class="news-title">我校团队在Nature子刊发表重要成果</div>
+            <div class="news-preview">生命科学学院科研团队在植物抗逆机制研究方面取得重大突破...</div>
+        </div>
+    </section>
 
-        <div class="section-title">📱 校园动态</div>
-        <div class="post-card">
-            <div class="post-header">
-                <div class="post-avatar">📢</div>
-                <div class="post-user">
-                    <div class="post-username">云大学生处</div>
-                    <div class="post-location">云南大学 · 呈贡校区</div>
-                </div>
-                <div class="post-more">•••</div>
-            </div>
-            <div class="post-image">📢</div>
-            <div class="post-actions">
-                <div class="action-left">
-                    <span class="action-icon like" onclick="toggleLike(this)">❤️</span>
-                    <span class="action-icon" onclick="rippleClick(this)">💬</span>
-                    <span class="action-icon" onclick="rippleClick(this)">✈️</span>
-                </div>
-                <div class="action-right">
-                    <span class="action-icon" onclick="rippleClick(this)">🔖</span>
-                </div>
-            </div>
-            <div class="post-likes">2,468 赞</div>
-            <div class="post-caption"><strong>云大学生处</strong> 关于2026年春季学期选课的通知：请各位同学于6月1日至6月15日完成下学期课程预选，届时请关注教务系统通知。</div>
-            <div class="post-time">2 小时前</div>
+    <footer class="footer">
+        <div class="footer-links">
+            <a href="#">关于我们</a>
+            <a href="#">联系我们</a>
+            <a href="#">隐私政策</a>
+            <a href="#">使用条款</a>
         </div>
-
-        <div class="post-card" style="animation-delay: 0.1s;">
-            <div class="post-header">
-                <div class="post-avatar">🍜</div>
-                <div class="post-user">
-                    <div class="post-username">云大后勤</div>
-                    <div class="post-location">云南大学 · 食堂</div>
-                </div>
-                <div class="post-more">•••</div>
-            </div>
-            <div class="post-image">🍜</div>
-            <div class="post-actions">
-                <div class="action-left">
-                    <span class="action-icon like" onclick="toggleLike(this)">❤️</span>
-                    <span class="action-icon" onclick="rippleClick(this)">💬</span>
-                    <span class="action-icon" onclick="rippleClick(this)">✈️</span>
-                </div>
-                <div class="action-right">
-                    <span class="action-icon" onclick="rippleClick(this)">🔖</span>
-                </div>
-            </div>
-            <div class="post-likes">1,892 赞</div>
-            <div class="post-caption"><strong>云大后勤</strong> 🌸 春季新品上线！楠苑二楼「云南特色米线」窗口今日起供应小锅米线、过桥米线等多种口味，欢迎品尝！</div>
-            <div class="post-time">5 小时前</div>
-        </div>
-
-        <div class="post-card" style="animation-delay: 0.2s;">
-            <div class="post-header">
-                <div class="post-avatar">🏃</div>
-                <div class="post-user">
-                    <div class="post-username">云大体院</div>
-                    <div class="post-location">云南大学 · 体育馆</div>
-                </div>
-                <div class="post-more">•••</div>
-            </div>
-            <div class="post-image">🏃</div>
-            <div class="post-actions">
-                <div class="action-left">
-                    <span class="action-icon like" onclick="toggleLike(this)">❤️</span>
-                    <span class="action-icon" onclick="rippleClick(this)">💬</span>
-                    <span class="action-icon" onclick="rippleClick(this)">✈️</span>
-                </div>
-                <div class="action-right">
-                    <span class="action-icon" onclick="rippleClick(this)">🔖</span>
-                </div>
-            </div>
-            <div class="post-likes">3,156 赞</div>
-            <div class="post-caption"><strong>云大体院</strong> 🏆 春季运动会报名开始啦！4月15日至20日在体育馆举办，欢迎各学院同学踊跃报名参赛！</div>
-            <div class="post-time">12 小时前</div>
-        </div>
-    </div>
+        <p class="copyright">YUNDA CAMPUS HUB © 2024</p>
+    </footer>
 
     <nav class="bottom-nav">
-        <div class="nav-item active" onclick="location.href='index.html'">🏠</div>
-        <div class="nav-item" onclick="location.href='schedule.html'">📅</div>
-        <div class="nav-item" onclick="location.href='canteen.html'">🍜</div>
-        <div class="nav-item" onclick="location.href='campus-map.html'">🗺️</div>
-        <div class="nav-item" onclick="location.href='lost-found.html'">🔍</div>
+        <a href="index.html" class="nav-item active">
+            <span>🏠</span>
+            <span>首页</span>
+        </a>
+        <a href="schedule.html" class="nav-item">
+            <span>📅</span>
+            <span>课表</span>
+        </a>
+        <a href="canteen.html" class="nav-item">
+            <span>🍜</span>
+            <span>食堂</span>
+        </a>
+        <a href="campus-map.html" class="nav-item">
+            <span>🗺️</span>
+            <span>地图</span>
+        </a>
+        <a href="contacts.html" class="nav-item">
+            <span>👤</span>
+            <span>更多</span>
+        </a>
     </nav>
 
     <script>
-        function createParticles() {
-            const container = document.getElementById('particles');
-            for (let i = 0; i < 20; i++) {
-                const particle = document.createElement('div');
-                particle.className = 'particle';
-                particle.style.left = Math.random() * 100 + '%';
-                particle.style.top = Math.random() * 100 + '%';
-                particle.style.animationDelay = Math.random() * 6 + 's';
-                particle.style.animationDuration = (4 + Math.random() * 4) + 's';
-                particle.style.width = (2 + Math.random() * 4) + 'px';
-                particle.style.height = particle.style.width;
-                container.appendChild(particle);
+        let scene, camera, renderer, globe;
+        let particles = [];
+        let animationId;
+
+        function initGlobe() {
+            const canvas = document.getElementById('globe-canvas');
+            scene = new THREE.Scene();
+            
+            const width = window.innerWidth;
+            const height = window.innerHeight;
+            camera = new THREE.PerspectiveCamera(60, width / height, 0.1, 1000);
+            camera.position.z = 3;
+            
+            renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+            renderer.setSize(width, height);
+            renderer.setPixelRatio(window.devicePixelRatio);
+
+            const globeGeometry = new THREE.SphereGeometry(1.2, 64, 64);
+            const globeMaterial = new THREE.ShaderMaterial({
+                vertexShader: `
+                    varying vec2 vUv;
+                    varying vec3 vNormal;
+                    varying vec3 vPosition;
+                    void main() {
+                        vUv = uv;
+                        vNormal = normalize(normalMatrix * normal);
+                        vPosition = position;
+                        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+                    }
+                `,
+                fragmentShader: `
+                    varying vec2 vUv;
+                    varying vec3 vNormal;
+                    varying vec3 vPosition;
+                    void main() {
+                        float lat = atan(vPosition.z, sqrt(vPosition.x * vPosition.x + vPosition.y * vPosition.y));
+                        float lon = atan(vPosition.y, vPosition.x);
+                        
+                        float pattern = sin(lat * 8.0) * cos(lon * 8.0);
+                        pattern = smoothstep(-0.3, 0.3, pattern);
+                        
+                        vec3 color1 = vec3(0.0, 0.8, 0.8);
+                        vec3 color2 = vec3(0.8, 0.0, 0.8);
+                        vec3 color3 = vec3(0.1, 0.1, 0.2);
+                        
+                        vec3 finalColor = mix(color3, mix(color1, color2, vUv.x), pattern * 0.5);
+                        
+                        float rim = 1.0 - max(0.0, dot(vNormal, vec3(0.0, 0.0, 1.0)));
+                        rim = pow(rim, 3.0);
+                        finalColor += vec3(0.3, 0.6, 0.8) * rim * 0.5;
+                        
+                        gl_FragColor = vec4(finalColor, 0.4);
+                    }
+                `,
+                transparent: true,
+                side: THREE.DoubleSide
+            });
+            
+            globe = new THREE.Mesh(globeGeometry, globeMaterial);
+            scene.add(globe);
+
+            const particleCount = 200;
+            for (let i = 0; i < particleCount; i++) {
+                const geometry = new THREE.SphereGeometry(0.008, 8, 8);
+                const material = new THREE.MeshBasicMaterial({
+                    color: Math.random() > 0.5 ? 0x00ffff : 0xff00ff,
+                    transparent: true,
+                    opacity: 0.6 + Math.random() * 0.4
+                });
+                const particle = new THREE.Mesh(geometry, material);
+                particle.position.set(
+                    (Math.random() - 0.5) * 8,
+                    (Math.random() - 0.5) * 8,
+                    (Math.random() - 0.5) * 8
+                );
+                particle.userData.speed = 0.002 + Math.random() * 0.003;
+                particle.userData.angle = Math.random() * Math.PI * 2;
+                particles.push(particle);
+                scene.add(particle);
             }
+
+            const ringGeometry = new THREE.RingGeometry(1.8, 1.85, 64);
+            const ringMaterial = new THREE.MeshBasicMaterial({
+                color: 0x00ffff,
+                transparent: true,
+                opacity: 0.3,
+                side: THREE.DoubleSide
+            });
+            const ring = new THREE.Mesh(ringGeometry, ringMaterial);
+            ring.rotation.x = Math.PI / 2;
+            scene.add(ring);
         }
 
-        function toggleLike(element) {
-            element.classList.toggle('liked');
+        function animateGlobe() {
+            animationId = requestAnimationFrame(animateGlobe);
+            
+            if (globe) {
+                globe.rotation.y += 0.002;
+                globe.rotation.x += 0.0005;
+            }
+            
+            particles.forEach(particle => {
+                particle.userData.angle += 0.02;
+                particle.position.x += Math.cos(particle.userData.angle) * particle.userData.speed;
+                particle.position.y += Math.sin(particle.userData.angle) * particle.userData.speed;
+                particle.position.z += Math.sin(particle.userData.angle * 0.5) * particle.userData.speed * 0.5;
+            });
+            
+            renderer.render(scene, camera);
         }
 
-        function rippleClick(element) {
-            const ripple = document.createElement('span');
-            ripple.className = 'ripple-effect';
-            element.appendChild(ripple);
-            setTimeout(() => ripple.remove(), 600);
+        function handleResize() {
+            const width = window.innerWidth;
+            const height = window.innerHeight;
+            camera.aspect = width / height;
+            camera.updateProjectionMatrix();
+            renderer.setSize(width, height);
         }
+
+        const cyberCursor = document.createElement('div');
+        cyberCursor.className = 'cyber-cursor';
+        document.body.appendChild(cyberCursor);
+
+        const cyberRing = document.createElement('div');
+        cyberRing.className = 'cyber-ring';
+        document.body.appendChild(cyberRing);
+
+        let mouseX = 0, mouseY = 0;
+        let cursorX = 0, cursorY = 0;
+        let ringX = 0, ringY = 0;
+
+        function animateCursor() {
+            cursorX += (mouseX - cursorX) * 0.12;
+            cursorY += (mouseY - cursorY) * 0.12;
+            ringX += (mouseX - ringX) * 0.06;
+            ringY += (mouseY - ringY) * 0.06;
+
+            cyberCursor.style.left = cursorX - 4 + 'px';
+            cyberCursor.style.top = cursorY - 4 + 'px';
+            cyberRing.style.left = ringX - 22.5 + 'px';
+            cyberRing.style.top = ringY - 22.5 + 'px';
+
+            requestAnimationFrame(animateCursor);
+        }
+
+        document.addEventListener('mousemove', (e) => {
+            mouseX = e.clientX;
+            mouseY = e.clientY;
+        });
+
+        document.querySelectorAll('button, a, [onclick], .quick-card, .feature-card, .news-card, .nav-item, .header-action').forEach(el => {
+            el.addEventListener('mouseenter', () => {
+                cyberCursor.classList.add('cyber-cursor-hover');
+                cyberRing.classList.add('cyber-ring-hover');
+            });
+            el.addEventListener('mouseleave', () => {
+                cyberCursor.classList.remove('cyber-cursor-hover');
+                cyberRing.classList.remove('cyber-ring-hover');
+            });
+        });
 
         function updateScrollIndicator() {
             const scrollTop = window.scrollY;
@@ -818,23 +1334,66 @@ title: 云南大学 · 校园生活
             document.getElementById('scrollIndicator').style.transform = `scaleX(${scrollPercent})`;
         }
 
-        createParticles();
+        gsap.registerPlugin(ScrollTrigger);
+
+        gsap.from('.quick-card', {
+            y: 40,
+            opacity: 0,
+            stagger: 0.12,
+            duration: 0.9,
+            ease: 'power2.out',
+            scrollTrigger: {
+                trigger: '.quick-actions',
+                start: 'top 75%',
+            }
+        });
+
+        gsap.from('.feature-card', {
+            x: -40,
+            opacity: 0,
+            stagger: 0.14,
+            duration: 0.8,
+            ease: 'power2.out',
+            scrollTrigger: {
+                trigger: '.features-section',
+                start: 'top 80%',
+            }
+        });
+
+        gsap.from('.news-card', {
+            y: 30,
+            opacity: 0,
+            stagger: 0.12,
+            duration: 0.85,
+            ease: 'power2.out',
+            scrollTrigger: {
+                trigger: '.news-section',
+                start: 'top 80%',
+            }
+        });
+
+        gsap.from('.stat-number', {
+            scale: 0,
+            opacity: 0,
+            stagger: 0.2,
+            duration: 0.8,
+            ease: 'elastic.out(1, 0.5)',
+            scrollTrigger: {
+                trigger: '.hero-stats',
+                start: 'top 60%',
+            }
+        });
+
+        window.addEventListener('resize', () => {
+            handleResize();
+        });
+
         window.addEventListener('scroll', updateScrollIndicator);
+
+        initGlobe();
+        animateGlobe();
+        animateCursor();
         updateScrollIndicator();
-
-        const cursor = document.createElement('div');
-        cursor.className = 'cursor';
-        document.body.appendChild(cursor);
-
-        document.addEventListener('mousemove', (e) => {
-            cursor.style.left = e.clientX - 10 + 'px';
-            cursor.style.top = e.clientY - 10 + 'px';
-        });
-
-        document.querySelectorAll('button, a, [onclick], .quick-card, .nav-item, .story-circle').forEach(el => {
-            el.addEventListener('mouseenter', () => cursor.classList.add('cursor-hover'));
-            el.addEventListener('mouseleave', () => cursor.classList.remove('cursor-hover'));
-        });
     </script>
 </body>
 </html>
